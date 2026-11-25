@@ -9,11 +9,14 @@ if [ -z "$status" ];then
   docker run --detach -it --name ${container_name} \
     -v ${container_name}:/builder \
     -v openwrt-share:/data \
-    -v $source:/ci openwrt/sdk:$(echo $target | sed 's|/|-|')-$(echo $branch | sed 's|openwrt-||').0
+    -v $source:/ci openwrt/sdk:x86-64-$branch
 fi
 
 if [ "$status" = "false" ];then
   docker start ${container_name}
 fi
 
-docker exec -e mirror=$mirror -e origin=$origin -e branch=$branch -i ${container_name} bash -s -- "$@" < ./$(basename $0 | sed 's|-exec||')
+docker exec \
+  -e setup=$setup -e mirror=$mirror -e origin=$origin -e branch=$branch \
+  -e UPSTREAM_URL=$mirror -e VERSION_PATH=$VERSION_PATH -e TARGET=$target \
+  -i ${container_name} bash -s -- "$@" < ./$(basename $0 | sed 's|-exec||')

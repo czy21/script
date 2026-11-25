@@ -6,7 +6,6 @@ container_name=openwrt-ib-$(echo $target | sed 's|/|-|')-${branch}-dev
 status=$(docker inspect --format='{{.State.Running}}' ${container_name} 2>/dev/null)
 
 if [ -z "$status" ];then
-  set -x
   docker run --detach -it --name ${container_name} \
     -v ${container_name}:/builder \
     -v openwrt-share:/data \
@@ -18,6 +17,6 @@ if [ "$status" = "false" ];then
 fi
 
 docker exec \
-  -e mirror=$mirror -e origin=$origin -e branch=$branch -e TARGET=$target \
-  -e VERSION_PATH=$VERSION_PATH \
+  -e setup=$setup -e mirror=$mirror -e origin=$origin -e branch=$branch \
+  -e UPSTREAM_URL=$mirror -e VERSION_PATH=$VERSION_PATH -e TARGET=$target \
   -i ${container_name} bash -s -- "$@" < ./$(basename $0 | sed 's|-exec||')

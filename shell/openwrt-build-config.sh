@@ -1,6 +1,7 @@
 #!/bin/bash
 
 set -x
+setup=${setup:-'false'}
 mirror=${mirror:-'https://openwrt-dlc.czy21.com/openwrt'}
 origin=${origin:-'https://gitea.czy21.com:8443'}
 branch=${branch:-'main'}
