@@ -1,7 +1,5 @@
 #!/bin/bash
 
-set -e
-
 function apply_device_patch(){
   patch_dir=$1
   git restore -SW $patch_dir; git clean -fd $patch_dir
@@ -32,8 +30,8 @@ Options:
   -h, --help              Show this help message
 
 Examples:
-  $0 mediatek/filogic --init
-  $0 mediatek/filogic --update --patch --build
+  $0 mediatek/filogic --init --patch
+  $0 mediatek/filogic --update --build
 EOF
 }
 
@@ -141,6 +139,14 @@ fi
   exit 0
 }
 
+if [ "$patch" = true ];then
+  echo '===== Patch ====='
+
+  apply_device_patch package/
+  apply_device_patch target/linux/
+  exit 0
+fi
+
 ln -snf /data/apk.key private-key.pem
 ln -snf /data/pri.key key-build
 
@@ -206,13 +212,6 @@ CONFIG_PACKAGE_luci-ssl=y
 CONFIG_PACKAGE_luci-app-attendedsysupgrade=y
 EOF
 
-if [ "$patch" = true ];then
-  echo '===== Patch ====='
-
-  apply_device_patch package/
-  apply_device_patch target/linux/
-fi
-
 SUMS_FILE="$mirror/${version_path}/targets/${target}/${subtarget}/sha256sums"
 echo "SUMS_FILE: $SUMS_FILE"
 
@@ -262,7 +261,7 @@ echo CONFIG_USE_LLVM_PREBUILT=y >> .config
 
 if [ "$build" = true ];then
   make CONFIG_BUILDBOT=y prepare -j$(nproc) BUILD_LOG=1
-  make CONFIG_BUILDBOT=y package/{compile,install}  -j$(nproc) BUILD_LOG=1
+  make CONFIG_BUILDBOT=y package/{compile,install}   -j$(nproc) BUILD_LOG=1
   make CONFIG_BUILDBOT=y target/imagebuilder/install -j$(nproc) BUILD_LOG=1
 fi
 

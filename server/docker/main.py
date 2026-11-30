@@ -117,7 +117,7 @@ class DockerRole(server.AbstractRole):
                 registry_target_tags = []
                 for r in registry_targets:
                     registry_target_url = self.context.role_env.get("param_registry_target_{0}".format(r))
-                    registry_target_dir = self.context.role_env.get("param_registry_target_{0}_dir".format(r))
+                    registry_target_dir = self.context.role_env.get("param_registry_target_{0}_username".format(r))
                     if not registry_target_url:
                         logger.warning("registry target: {} not exist".format(r))
                         continue
@@ -127,7 +127,7 @@ class DockerRole(server.AbstractRole):
                 _cmds.extend([f"docker tag {registry_source_tag} {t[1]}" for t in registry_target_tags])
                 if self.context.args.push:
                     _cmds.append(f"docker push {registry_source_tag}")
-                    _cmds.extend([f"docker --config $HOME/.docker/registry/{t[0]} push {t[1]}" for t in registry_target_tags])
+                    _cmds.extend([f"docker push {t[1]}" for t in registry_target_tags])
         repositories = []
         if self.context.args.target == "doc" or self.context.args.check:
             _check_cmds = []

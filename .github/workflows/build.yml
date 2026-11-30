@@ -16,12 +16,34 @@ defaults:
     shell: bash
 
 jobs:
-  build-docker:
+  build:
     runs-on: self-hosted
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+          mirror: https://nexus.czy21.com/repository/raw-proxy/python
+      - name: Install dependencies
+        run: |
+          python3 -m pip install -i https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple -r server/requirements.txt
+
+      - name: Login to registry.czy21.com Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: registry.czy21.com
+          username: ${{ secrets.REGISTRY_USER }}
+          password: ${{ secrets.REGISTRY_TOKEN }}
+
+      - name: Login to Docker.io Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKER_USER }}
+          password: ${{ secrets.DOCKER_TOKEN }}
 
       - name: Build server/docker
         run: |
@@ -38,10 +60,10 @@ jobs:
           )
 
           source=server/docker
-          if [[ " ${{ inputs.targets }} " == *" all "* ]]; then
-            TARGETS=$(printf '%s\n' "${PATHS[@]}" | $HOME/.python3/bin/python3 -c 'import sys; print(" ".join(t.removeprefix(sys.argv[1]) for t in sys.stdin.read().splitlines()))' "${source}/")
+          if [[ " ${{ inputs.targets }} " == *" ${source}/all "* ]]; then
+            TARGETS=$(printf '%s\n' "${PATHS[@]}" | python3 -c 'import sys; print(" ".join(t.removeprefix(sys.argv[1]) for t in sys.stdin.read().splitlines()))' "${source}/")
           else
-            TARGETS=$($HOME/.python3/bin/python3 -c 'import sys; source=sys.argv[1]; targets=sys.argv[2]; print(" ".join(t.removeprefix(source) for t in targets.split() if t.startswith(source)))' "${source}/" "${{ inputs.targets }}")
+            TARGETS=$(python3 -c 'import sys; source=sys.argv[1]; targets=sys.argv[2]; print(" ".join(t.removeprefix(source) for t in targets.split() if t.startswith(source)))' "${source}/" "${{ inputs.targets }}")
           fi
 
           if [ "${{ github.event_name }}" = "push" ];then
@@ -58,16 +80,9 @@ jobs:
           fi
           echo "Build $TARGETS"
           if [ -n "$TARGETS" ]; then
-            (cd $source;PYTHONPATH=../.. $HOME/.python3/bin/python3 -B main.py build --roles $TARGETS --target Dockerfile --push -p param_proxy=true param_registry_targets=docker --parallel)
+            (cd $source;PYTHONPATH=../.. python3 -B main.py build --roles $TARGETS --target Dockerfile --push -p param_proxy=true param_registry_targets=docker --parallel)
           fi
           echo
-
-  build-chart:
-    runs-on: self-hosted
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
 
       - name: Build server/chart
         run: |
@@ -81,10 +96,10 @@ jobs:
           )
 
           source=server/chart
-          if [[ " ${{ inputs.targets }} " == *" all "* ]]; then
-            TARGETS=$(printf '%s\n' "${PATHS[@]}" | $HOME/.python3/bin/python3 -c 'import sys; print(" ".join(t.removeprefix(sys.argv[1]) for t in sys.stdin.read().splitlines()))' "${source}/")
+          if [[ " ${{ inputs.targets }} " == *" ${source}/all "* ]]; then
+            TARGETS=$(printf '%s\n' "${PATHS[@]}" | python3 -c 'import sys; print(" ".join(t.removeprefix(sys.argv[1]) for t in sys.stdin.read().splitlines()))' "${source}/")
           else
-            TARGETS=$($HOME/.python3/bin/python3 -c 'import sys; source=sys.argv[1]; targets=sys.argv[2]; print(" ".join(t.removeprefix(source) for t in targets.split() if t.startswith(source)))' "${source}/" "${{ inputs.targets }}")
+            TARGETS=$(python3 -c 'import sys; source=sys.argv[1]; targets=sys.argv[2]; print(" ".join(t.removeprefix(source) for t in targets.split() if t.startswith(source)))' "${source}/" "${{ inputs.targets }}")
           fi
 
           if [ "${{ github.event_name }}" = "push" ];then
@@ -101,6 +116,6 @@ jobs:
           fi
           echo "Build $TARGETS"
           if [ -n "$TARGETS" ]; then
-            (cd $source;PYTHONPATH=../.. $HOME/.python3/bin/python3 -B main.py build --roles $TARGETS --target Chart --push -p param_proxy=true --parallel)
+            (cd $source;PYTHONPATH=../.. python3 -B main.py build --roles $TARGETS --target Chart --push -p param_proxy=true --parallel)
           fi
           echo

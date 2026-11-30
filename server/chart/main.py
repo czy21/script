@@ -32,6 +32,10 @@ class ChartRole(server.AbstractRole):
         self.role_node_values_file = self.context.role_node_path.joinpath("values.yaml")
 
     def install(self) -> list[str]:
+        project_name = self.context.role_name
+        project_variant = self.context.role_env.get("param_role_variant")
+        if project_variant:
+            project_name = f"{project_name}-{project_variant}"
         _cmds = []
         if self.role_init_sh.exists():
             _cmds.append("bash {}".format(self.role_init_sh.as_posix()))
@@ -40,7 +44,7 @@ class ChartRole(server.AbstractRole):
         if self.role_chart_file.exists():
             _cmds.append(f'helm dep up {self.context.role_out_path.as_posix()}')
             cmd = [
-                f"helm upgrade --install {self.context.role_name} {self.context.role_out_path.as_posix()}"
+                f"helm upgrade --install {project_name} {self.context.role_out_path.as_posix()}"
             ]
             if self.role_node_values_file.exists():
                 cmd.append(f"-f {self.role_node_values_file.as_posix()}")

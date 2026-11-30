@@ -19,7 +19,7 @@ if __name__ == '__main__':
     installer = server.Installer(root_path=root_path, arg_parser=argparse.ArgumentParser(formatter_class=server.ArgParseHelpFormatter, conflict_handler="resolve"))
     private_key = installer.tmp_path.joinpath("private-key").as_posix()
 
-    installer.arg_parser.add_argument('--host', required=True,  type=str, help="playbook host")
+    installer.arg_parser.add_argument('--host', type=str, help="playbook host")
     installer.arg_parser.add_argument('--file', required=True,  type=str, help="playbook file")
     installer.arg_parser.add_argument('--list-tags', action="store_true", help="list all available tags")
     installer.arg_parser.add_argument('--list-tasks', action="store_true", help="list all available tasks")

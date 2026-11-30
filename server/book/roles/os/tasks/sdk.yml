@@ -9,6 +9,6 @@
     - "sdk-java"
 
 - name: dotnet
-  shell: sh {{ param_remote_role_path }}/{{ param_ansible_os_family }}-dotnet.sh
+  shell: sh {{ param_remote_role_path }}/dotnet.sh
   tags:
     - "sdk-dotnet"
