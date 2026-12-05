@@ -62,7 +62,6 @@ class ChartRole(server.AbstractRole):
     def build(self) -> list[str]:
         _cmds = []
         registry_source_url = self.context.role_env.get('param_registry')
-        registry_source_dir = self.context.role_env.get('param_registry_dir')
 
         helm_registry_dir = self.context.role_env.get("param_helm_registry_dir")
         if self.context.args.target == "Chart":
@@ -92,7 +91,7 @@ class ChartRole(server.AbstractRole):
                 registry_target_ocis.append(f"{target_url}/{target_username}/{helm_registry_dir}")
 
             if registry_source_push:
-                registry_target_ocis.append(f"{registry_source_url}/{registry_source_dir}/{helm_registry_dir}")
+                registry_target_ocis.append(f"{registry_source_url}/{helm_registry_dir}")
 
             if self.context.args.push:
                 for t in registry_target_ocis:

@@ -53,7 +53,7 @@ jobs:
               server/docker/ops/jenkins-ssh-agent
               server/docker/ops/jenkins-inbound-agent
               server/docker/sdk/dotnet
-              server/docker/sdk/java
+              server/docker/sdk/jdk
               server/docker/sdk/nodejs
               server/docker/sdk/python
           )

@@ -106,34 +106,31 @@ class DockerRole(server.AbstractRole):
             role_versions = [
                 {
                     'Dockerfile': t,
-                    'name': "-".join(filter(lambda d: d != "", [self.context.role_name, t.name.replace("Dockerfile", "").lower()]))
+                    'name': "-".join(filter(lambda d: d != "", [self.context.role_name, t.name.replace("Dockerfile", "").lower()])),
+                    'tags': []
                 }
                 for t in sorted(self.context.role_out_path.glob("Dockerfile*"), reverse=True)
             ]
         if self.context.args.target.startswith("Dockerfile"):
             registry_targets = self.context.args.param.get("param_registry_targets", "").split(",")
             registry_targets = [r.strip() for r in registry_targets if r.strip()]
-
-            registry_source_push = "registry" in registry_targets
             registry_target_names = [r for r in registry_targets if r != "registry"]
 
             for version in role_versions:
-                image_name = version.get("name")
+                image_name = self.context.role_name
+                image_tags = version.get("tags")
                 dockerfile = version.get("Dockerfile").as_posix()
                 build_args = version.get("build_args", "")
 
-                registry_source_tag = self.get_image_tag(registry_source_url, registry_source_dir, image_name)
+                registry_source_tag = self.get_image_tag(registry_source_url, registry_source_dir, image_name, image_tags[0])
+                registry_source_tags = [self.get_image_tag(registry_source_url, registry_source_dir, image_name, t) for t in image_tags[1:]]
                 registry_target_tags = []
 
                 for target in registry_target_names:
                     target_url = self.context.role_env.get(f"param_registry_target_{target}")
                     target_username = self.context.role_env.get(f"param_registry_target_{target}_username")
-
-                    if not target_url:
-                        logger.warning("registry target: %s not exist", target)
-                        continue
-
-                    registry_target_tags.append(self.get_image_tag(target_url, target_username, image_name))
+                    registry_target_tags.append(self.get_image_tag(target_url, target_username, image_name, image_tags[0]))
+                    registry_target_tags.extend([self.get_image_tag(target_url, target_username, image_name, t) for t in image_tags[1:]])
 
                 _cmds.append(
                     f"docker build --progress=plain {build_args} "
@@ -143,13 +140,12 @@ class DockerRole(server.AbstractRole):
 
                 _cmds.extend(
                     f"docker tag {registry_source_tag} {tag}"
-                    for tag in registry_target_tags
+                    for tag in [*registry_source_tags, *registry_target_tags]
                 )
 
-                if registry_source_push:
-                    registry_target_tags.append(registry_source_tag)
-
                 if self.context.args.push:
+                    if "registry" in registry_targets:
+                        _cmds.extend(f"docker push {tag}" for tag in [registry_source_tag, *registry_source_tags])
                     _cmds.extend(f"docker push {tag}" for tag in registry_target_tags)
         repositories = []
         if self.context.args.target == "doc" or self.context.args.check:
@@ -195,9 +191,9 @@ class DockerRole(server.AbstractRole):
             self.role_doc_content = template_util.Template(file_util.read_text(self.root_doc_template_file)).render(**md_param)
         return _cmds
 
-    def get_image_tag(self, registry_url, registry_dir, image_name):
+    def get_image_tag(self, registry_url, registry_dir, image_name, image_tag=None):
         image_name = path_util.join_path(registry_url, registry_dir, image_name)
-        image_tag = self.context.args.tag or self.context.role_env.get("param_role_version", "latest")
+        image_tag = self.context.args.tag or image_tag or self.context.role_env.get("param_role_version", "latest")
         return f"{image_name}:{image_tag}"
 
     def delete(self) -> list[str]:
