@@ -61,13 +61,44 @@ class ChartRole(server.AbstractRole):
 
     def build(self) -> list[str]:
         _cmds = []
-        helm_repo_url = self.context.role_env.get("param_helm_repo_url")
+        registry_source_url = self.context.role_env.get('param_registry')
+        registry_source_dir = self.context.role_env.get('param_registry_dir')
+
+        helm_registry_dir = self.context.role_env.get("param_helm_registry_dir")
         if self.context.args.target == "Chart":
+            _cmds.append(f'helm dep up {self.context.role_out_path.as_posix()}')
+
+            registry_targets = self.context.args.param.get("param_registry_targets", "").split(",")
+            registry_targets = [r.strip() for r in registry_targets if r.strip()]
+
+            registry_source_push = "registry" in registry_targets
+            registry_target_names = [r for r in registry_targets if r != "registry"]
+
+            cmds = [
+                f"helm_dest=$(helm package {self.context.role_out_path} --destination {self.context.role_out_path} | sed 's/Successfully\\(.*\\)to: //g')",
+                "echo $helm_dest"
+            ]
+
+            registry_target_ocis = []
+
+            for target in registry_target_names:
+                target_url = self.context.role_env.get(f"param_registry_target_{target}")
+                target_username = self.context.role_env.get(f"param_registry_target_{target}_username")
+
+                if not target_url:
+                    logger.warning("registry target: %s not exist", target)
+                    continue
+
+                registry_target_ocis.append(f"{target_url}/{target_username}/{helm_registry_dir}")
+
+            if registry_source_push:
+                registry_target_ocis.append(f"{registry_source_url}/{registry_source_dir}/{helm_registry_dir}")
+
             if self.context.args.push:
-                _cmds.append(f'helm dep up {self.context.role_out_path.as_posix()}')
-                _cmds.append(f"helm package {self.context.role_out_path} --destination {self.context.role_out_path} | sed 's/Successfully\\(.*\\)to: //g' | xargs -I{{}} helm push {{}} {helm_repo_url}")
-            else:
-                _cmds.append(f"helm package {self.context.role_out_path} --destination {self.context.role_out_path}")
+                for t in registry_target_ocis:
+                    cmds.append(f"helm push $helm_dest oci://{t} --registry-config ~/.docker/config.json")
+
+            _cmds.append(";".join(cmds))
         repositories = []
         if self.context.args.target == "doc" or self.context.args.check:
             _check_cmds = []

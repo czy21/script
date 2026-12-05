@@ -111,23 +111,46 @@ class DockerRole(server.AbstractRole):
                 for t in sorted(self.context.role_out_path.glob("Dockerfile*"), reverse=True)
             ]
         if self.context.args.target.startswith("Dockerfile"):
-            for t in role_versions:
-                registry_source_tag = self.get_image_tag(registry_source_url, registry_source_dir, t.get('name'))
-                registry_targets = self.context.args.param.get("param_registry_targets").split(",") if self.context.args.param.get("param_registry_targets") else []
+            registry_targets = self.context.args.param.get("param_registry_targets", "").split(",")
+            registry_targets = [r.strip() for r in registry_targets if r.strip()]
+
+            registry_source_push = "registry" in registry_targets
+            registry_target_names = [r for r in registry_targets if r != "registry"]
+
+            for version in role_versions:
+                image_name = version.get("name")
+                dockerfile = version.get("Dockerfile").as_posix()
+                build_args = version.get("build_args", "")
+
+                registry_source_tag = self.get_image_tag(registry_source_url, registry_source_dir, image_name)
                 registry_target_tags = []
-                for r in registry_targets:
-                    registry_target_url = self.context.role_env.get("param_registry_target_{0}".format(r))
-                    registry_target_dir = self.context.role_env.get("param_registry_target_{0}_username".format(r))
-                    if not registry_target_url:
-                        logger.warning("registry target: {} not exist".format(r))
+
+                for target in registry_target_names:
+                    target_url = self.context.role_env.get(f"param_registry_target_{target}")
+                    target_username = self.context.role_env.get(f"param_registry_target_{target}_username")
+
+                    if not target_url:
+                        logger.warning("registry target: %s not exist", target)
                         continue
-                    registry_target_tag = self.get_image_tag(registry_target_url, registry_target_dir, t.get('name'))
-                    registry_target_tags.append((r, registry_target_tag))
-                _cmds.append(f"docker build --progress=plain {t.get('build_args', '')} --tag {registry_source_tag} --file {t.get('Dockerfile').as_posix()} {self.context.role_out_path.as_posix()} --pull")
-                _cmds.extend([f"docker tag {registry_source_tag} {t[1]}" for t in registry_target_tags])
+
+                    registry_target_tags.append(self.get_image_tag(target_url, target_username, image_name))
+
+                _cmds.append(
+                    f"docker build --progress=plain {build_args} "
+                    f"--tag {registry_source_tag} "
+                    f"--file {dockerfile} {self.context.role_out_path.as_posix()} --pull"
+                )
+
+                _cmds.extend(
+                    f"docker tag {registry_source_tag} {tag}"
+                    for tag in registry_target_tags
+                )
+
+                if registry_source_push:
+                    registry_target_tags.append(registry_source_tag)
+
                 if self.context.args.push:
-                    _cmds.append(f"docker push {registry_source_tag}")
-                    _cmds.extend([f"docker push {t[1]}" for t in registry_target_tags])
+                    _cmds.extend(f"docker push {tag}" for tag in registry_target_tags)
         repositories = []
         if self.context.args.target == "doc" or self.context.args.check:
             _check_cmds = []
