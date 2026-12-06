@@ -21,7 +21,7 @@ def get_uid(name, default=1000):
     try:
         return pwd.getpwnam(name).pw_uid
     except KeyError as e:
-        logger.warning(e)
+        logger.debug(e)
     return default
 
 
@@ -31,7 +31,7 @@ def get_gid(name, default=1000):
     try:
         return pwd.getpwnam(name).pw_gid
     except KeyError as e:
-        logger.warning(e)
+        logger.debug(e)
     return default
 
 

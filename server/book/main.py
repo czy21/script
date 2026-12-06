@@ -58,6 +58,7 @@ if __name__ == '__main__':
 
     env_dict = installer.load_env_file(args.env_active, args.param)
     env_dict['param_debug'] = args.debug
+    env_dict['param_source_home'] = pathlib.Path().home().as_posix()
     file_util.write_text(root_path.joinpath("vars/env.yml"), yaml_util.dump(env_dict))
     if not args.user:
         args.user = env_dict["param_user"]
