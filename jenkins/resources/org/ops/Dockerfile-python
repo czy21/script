@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=registry.czy21.com/library/python-3.13
+ARG BASE_IMAGE=registry.czy21.com/library/python:3.13
 
 FROM $BASE_IMAGE
 

@@ -107,7 +107,7 @@ class DockerRole(server.AbstractRole):
                 {
                     'Dockerfile': t,
                     'name': "-".join(filter(lambda d: d != "", [self.context.role_name, t.name.replace("Dockerfile", "").lower()])),
-                    'tags': []
+                    'tags': [self.context.role_env.get("param_role_version", "latest")]
                 }
                 for t in sorted(self.context.role_out_path.glob("Dockerfile*"), reverse=True)
             ]
@@ -117,7 +117,7 @@ class DockerRole(server.AbstractRole):
             registry_target_names = [r for r in registry_targets if r != "registry"]
 
             for version in role_versions:
-                image_name = self.context.role_name
+                image_name = version.get("name", self.context.role_name)
                 image_tags = version.get("tags")
                 dockerfile = version.get("Dockerfile").as_posix()
                 build_args = version.get("build_args", "")

@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=registry.czy21.com/library/jdk25-graalvm
+ARG BASE_IMAGE=registry.czy21.com/library/jdk:25-graalvm
 
 FROM $BASE_IMAGE
 

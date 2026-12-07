@@ -8,10 +8,10 @@
       $java_home="{{ (param_jdk_root[0] | upper) + param_jdk_root[1:] + '/' + param_jdk_home }}"
       $java_home=$java_home -replace '/', '\'
       [Environment]::SetEnvironmentVariable("JAVA_HOME", "$java_home", "Machine")
+  when: param_jdk_home | default('') | length > 0
 
 - name: Global path environment append JAVA_HOME
   ansible.windows.win_path:
     elements:
       - "%JAVA_HOME%\\bin"
-
-    
+  when: param_jdk_home | default('') | length > 0

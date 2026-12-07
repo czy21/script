@@ -79,7 +79,7 @@ jobs:
           fi
           echo "Build $TARGETS"
           if [ -n "$TARGETS" ]; then
-            (cd $source;PYTHONPATH=../.. python3 -B main.py build --roles $TARGETS --target Dockerfile --push -p param_registry_targets=docker --parallel)
+            (cd $source;PYTHONPATH=../.. python3 -B main.py build --roles $TARGETS --target Dockerfile --push -p param_registry_targets=registry,docker --parallel)
           fi
           echo
 

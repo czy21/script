@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=registry.czy21.com/library/dotnet-9
+ARG BASE_IMAGE=registry.czy21.com/library/dotnet:9.0
 
 FROM $BASE_IMAGE
 
