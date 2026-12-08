@@ -5,12 +5,9 @@ source ./openwrt-build-config.sh
 container_name=openwrt-sdk-$(echo $target | sed 's|/|-|')-${branch}-dev
 status=$(docker inspect --format='{{.State.Running}}' ${container_name} 2>/dev/null)
 
-sudo mkdir -p ${volume}/${container_name}
-sudo chown 1000:1000 ${volume}/${container_name}
-
 if [ -z "$status" ];then
   docker run --detach -it --name ${container_name} \
-    -v ${volume}/${container_name}:/builder \
+    -v ${container_name}:/builder \
     -v openwrt-archive:/data \
     -v $source:/ci openwrt/sdk:x86-64-$branch
 fi

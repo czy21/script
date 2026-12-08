@@ -17,5 +17,5 @@ echo 'src-link ci /ci/' >> feeds.conf.default
 make defconfig
 ./scripts/feeds install -p ci -f -a
 
-make -j1 package/$pkg/${3:-compile}
+make -j1 package/$pkg/${3:-compile} V=s
 ls -al bin/packages/x86_64/ci/ 2>/dev/null || true
