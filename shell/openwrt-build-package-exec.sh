@@ -8,8 +8,10 @@ status=$(docker inspect --format='{{.State.Running}}' ${container_name} 2>/dev/n
 if [ -z "$status" ];then
   docker run --detach -it --name ${container_name} \
     -v ${container_name}:/builder \
+    -v ${output}:/builder/bin \
+    -v ${plugin}:/ci/ \
     -v openwrt-archive:/data \
-    -v $source:/ci openwrt/sdk:x86-64-$branch
+    openwrt/sdk:x86-64-$branch
 fi
 
 if [ "$status" = "false" ];then

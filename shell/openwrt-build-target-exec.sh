@@ -8,8 +8,10 @@ status=$(docker inspect --format='{{.State.Running}}' ${container_name} 2>/dev/n
 if [ -z "$status" ];then
   docker run --detach -it --user buildbot --workdir /builder --name ${container_name} --entrypoint "" \
     -v ${container_name}:/builder \
+    -v ${output}:/builder/bin \
+    -v $source:/ci/ \
     -v openwrt-archive:/data \
-    -v $source:/ci openwrt/tools$([ "$branch" = 'main' ] || echo ":$branch") /bin/bash
+    openwrt/tools$([ "$branch" = 'main' ] || echo ":$branch") /bin/bash
 fi
 
 if [ "$status" = "false" ];then

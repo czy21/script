@@ -330,7 +330,7 @@ class Installer:
         parser.add_argument('--debug', action="store_true", help="enable verbose output")
         parser.add_argument('--clean', action="store_true", help="clean build")
         parser.add_argument('--dry-run', action="store_true", help="only print not submit")
-        parser.add_argument('--parallel', type=int, nargs='?', const=8, default=1)
+        parser.add_argument('--parallel', type=int, nargs='?', const=4, default=1)
 
     @staticmethod
     def __get_sub_parser_common_attr(name):
