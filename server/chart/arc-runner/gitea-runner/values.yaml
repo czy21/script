@@ -1,0 +1,35 @@
+actions:
+  enabled: true
+  giteaRootURL: {{ param_gitea_instance_url }}
+  existingSecret: {{ param_role_name }}-secret
+  existingSecretKey: runner-token
+
+  statefulset:
+    serviceAccountName: {{ param_role_name }}
+    replicas: 1
+    dind:
+      tag: {{ param_docker_version }}
+    runner:
+      registry: "docker.io"
+      repository: gitea/runner
+      tag: {{ param_gitea_runner_version }}
+      config: |
+        log:
+          level: info
+        runner:
+          capacity: 6
+          labels:
+            - ubuntu-latest:kubernetes://docker.io/gitea/runner-images:ubuntu-latest
+        cache:
+          enabled: false
+        kubernetes:
+          pod_template:
+            spec:
+              containers:
+                - name: job
+                  resources:
+                    requests:
+                      cpu: 100m
+                      memory: 128Mi
+                    limits:
+                      memory: 2Gi

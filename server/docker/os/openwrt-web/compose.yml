@@ -4,6 +4,7 @@ x-traefik-label: &traefik-label
   traefik.enable: true
   traefik.http.services.{{ param_role_name }}-firmware.loadbalancer.server.port: 8080
   traefik.http.services.{{ param_role_name }}-download.loadbalancer.server.port: 8081
+  traefik.http.services.{{ param_role_name }}-sources.loadbalancer.server.port: 8082
 
 services:
 
@@ -18,6 +19,7 @@ services:
     expose:
       - "8080"
       - "8081"
+      - "8082"
     labels:
       <<: *traefik-label
     volumes:

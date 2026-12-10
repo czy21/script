@@ -1,0 +1,8 @@
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ param_role_name }}-secret
+  namespace: {{ param_namespace }}
+stringData:
+  runner-token: {{ param_gitea_runner_token }}

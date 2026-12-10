@@ -1,4 +1,4 @@
-FROM nginx:1.31.6-alpine-perl
+FROM nginx:1.30.9-alpine-perl
 
 RUN apk add --no-cache fcgiwrap spawn-fcgi perl-json
 

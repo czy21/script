@@ -1,0 +1,8 @@
+apiVersion: v2
+name: {{ param_role_name }}
+version: 0.1.0
+
+dependencies:
+  - name: actions
+    version: 0.1.4
+    repository: https://dl.gitea.com/charts/
