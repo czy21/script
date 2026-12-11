@@ -1,9 +1,8 @@
 #!/bin/bash
 
-export GH_TOKEN=
-
-github_user=$1
-github_repo=$2
+# GH_TOKEN=
+# github_user=
+# github_repo=
 
 count=1
 

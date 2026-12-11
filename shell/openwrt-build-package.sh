@@ -2,22 +2,47 @@
 
 env
 
+FEEDNAME=ci
+
 ls -al /ci
 
 if [ "$setup" = true ];then
   sed -i -e '/^wget.*sha256sums.asc/d' -e '/^gpg.*/d' -e '/^sha256sum -c.*/d' setup.sh && ./setup.sh
 fi
 
-pkg=$2
-[ -f "feeds.conf.default.bak" ] || cp -rv feeds.conf.default feeds.conf.default.bak
 sed -e "s|https://git.openwrt.org/\(.*\)/|$origin/openwrt/|g" \
-    -e "s|https://github.com/openwrt/|$origin/openwrt/|g" \
-    -e "s|\^.*|;$branch|" feeds.conf.default.bak > feeds.conf.default
+    -e "s|https://github.com/openwrt/|$origin/openwrt/|g" feeds.conf.default > feeds.conf
 
-echo 'src-link ci /ci/' >> feeds.conf.default
+echo "src-link $FEEDNAME /ci/" >> feeds.conf
+
+EXTRA_FEEDS=""
+
+ALL_CUSTOM_FEEDS="$FEEDNAME "
+#shellcheck disable=SC2153
+for EXTRA_FEED in $EXTRA_FEEDS; do
+	echo "$EXTRA_FEED" | tr '|' ' ' >> feeds.conf
+	ALL_CUSTOM_FEEDS+="$(echo "$EXTRA_FEED" | cut -d'|' -f2) "
+done
+
 ./scripts/feeds update -a
-make defconfig
-./scripts/feeds install -p ci -f -a
+for FEED in $ALL_CUSTOM_FEEDS; do
+	./scripts/feeds install -p "$FEED" -f -a
+done
 
-make -j1 package/$pkg/${3:-compile} V=s
-ls -al bin/packages/x86_64/ci/ 2>/dev/null || true
+cat > .config <<'EOF'
+EOF
+make defconfig
+./scripts/diffconfig.sh
+
+rm -rf dl && ln -snf /data/sources dl
+
+make -j $(nproc) $2 V=s
+for FEED in $ALL_CUSTOM_FEEDS; do
+	find bin/packages/*/"$FEED" -type d -name '*.dir' -exec rm -rf {} +
+	find bin/packages/*/"$FEED" -type f -name '*.apk' -print0 | sort -z | while IFS= read -r -d '' t;do
+	  t_dir="${t%.*}.dir"
+	  mkdir -p $t_dir
+	  ./staging_dir/host/bin/apk --allow-untrusted extract --destination $t_dir $t
+	  ./staging_dir/host/bin/apk --allow-untrusted adbdump --format json $t > $t_dir/meta.json
+	done
+done

@@ -173,9 +173,8 @@ ln -snf /prebuilt_tools/build_dir/host build_dir/host
 
 ls -al staging_dir build_dir
 
-[ -f "feeds.conf.default.bak" ] || cp -rv feeds.conf.default feeds.conf.default.bak
 sed -e "s|https://git.openwrt.org/\(.*\)/|$origin/openwrt/|g" \
-    -e "s|https://github.com/openwrt/|$origin/openwrt/|g" feeds.conf.default.bak > feeds.conf.default
+    -e "s|https://github.com/openwrt/|$origin/openwrt/|g" feeds.conf.default > feeds.conf
 
 if [ "$update" = true ];then
   ./scripts/feeds update -a

@@ -1,5 +1,6 @@
 #!/bin/bash
 
+# setup=true branch=openwrt-25.12 bash openwrt-build-package-exec.sh x86/64 package/traefik/compile
 cd $(cd "$(dirname "$0")"; pwd)
 source ./openwrt-build-config.sh
 container_name=openwrt-sdk-$(echo $target | sed 's|/|-|')-${branch}-dev
@@ -20,5 +21,5 @@ fi
 
 docker exec \
   -e setup=$setup -e mirror=$mirror -e origin=$origin -e branch=$branch \
-  -e UPSTREAM_URL=$mirror -e VERSION_PATH=$VERSION_PATH -e TARGET=$target \
+  -e UPSTREAM_URL=$mirror -e TARGET=$target \
   -i ${container_name} bash -s -- "$@" < ./$(basename $0 | sed 's|-exec||')
