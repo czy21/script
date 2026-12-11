@@ -134,8 +134,10 @@ class DockerRole(server.AbstractRole):
 
                 _cmds.append(
                     f"docker build --progress=plain {build_args} "
+                    f"--label org.opencontainers.image.source={self.context.role_env.get('param_registry_git_repo')}/{self.context.role_name}/docker "
+                    f"--label org.opencontainers.image.licenses=MIT "
                     f"--tag {registry_source_tag} "
-                    f"--file {dockerfile} {self.context.role_out_path.as_posix()} --pull"
+                    f"--file {dockerfile} {self.context.role_out_path.as_posix()} --pull "
                 )
 
                 _cmds.extend(
