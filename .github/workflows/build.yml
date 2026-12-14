@@ -7,7 +7,7 @@ on:
       - server/chart/**
   workflow_dispatch:
     inputs:
-      targets:
+      target:
         type: string
 
 # Default to bash
@@ -19,8 +19,54 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.set_env.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Determine targets
+        id: set_env
+        run: |
+          server=(
+              server/docker/app/nginx-spa
+              server/docker/ops/jenkins
+              server/docker/ops/jenkins-ssh-agent
+              server/docker/ops/jenkins-inbound-agent
+              server/docker/sdk/dotnet
+              server/docker/sdk/jdk
+              server/docker/sdk/nodejs
+              server/docker/sdk/python
+              server/chart/app/dotnet
+              server/chart/app/go
+              server/chart/app/java
+              server/chart/app/python
+              server/chart/app/web
+          )
+          TARGETS="${{ inputs.target }}"
+          if [ "${{ github.event_name }}" = "push" ];then
+            DIFFS=$(git diff --diff-filter=d --name-only HEAD~)
+  
+            for ROOT in "${server[@]}"; do
+              for CHANGE in $DIFFS; do
+                if [[ "$CHANGE" == "$ROOT"* ]]; then
+                  TARGETS+="${ROOT} "
+                  break
+                fi
+              done
+            done
+          fi
+          python3 -B .github/workflows/server.py --source ${server[@]} --target $TARGETS | while read v;do echo "$v" >> "$GITHUB_OUTPUT"; done
+
   build:
     runs-on: ubuntu-latest
+    needs: setup
+    strategy:
+       fail-fast: false
+       matrix:
+         include: ${{fromJson(needs.setup.outputs.targets)}}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -47,77 +93,19 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build server/docker
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+        with:
+          name: multi
+
+      - name: Build ${{ matrix.path }}/${{ matrix.role }}
         run: |
-
-          PATHS=(
-              server/docker/app/nginx-spa
-              server/docker/ops/jenkins
-              server/docker/ops/jenkins-ssh-agent
-              server/docker/ops/jenkins-inbound-agent
-              server/docker/sdk/dotnet
-              server/docker/sdk/jdk
-              server/docker/sdk/nodejs
-              server/docker/sdk/python
-          )
-
-          source=server/docker
-          if [[ " ${{ inputs.targets }} " == *" ${source}/all "* ]]; then
-            TARGETS=$(printf '%s\n' "${PATHS[@]}" | python3 -c 'import sys; print(" ".join(t.removeprefix(sys.argv[1]) for t in sys.stdin.read().splitlines()))' "${source}/")
-          else
-            TARGETS=$(python3 -c 'import sys; source=sys.argv[1]; targets=sys.argv[2]; print(" ".join(t.removeprefix(source) for t in targets.split() if t.startswith(source)))' "${source}/" "${{ inputs.targets }}")
+          if [ "${{ matrix.path }}" = 'server/docker' ];then
+            (cd ${{ matrix.path }};PYTHONPATH=../.. python3 -B main.py build --roles ${{ matrix.role }} --target Dockerfile --push -p param_registry_targets=docker,github param_docker_builder=multi)
           fi
-
-          if [ "${{ github.event_name }}" = "push" ];then
-            DIFFS=$(git diff --diff-filter=d --name-only HEAD~)
-  
-            for ROOT in "${PATHS[@]}"; do
-              for CHANGE in $DIFFS; do
-                if [[ "$CHANGE" == "$ROOT"* ]]; then
-                  TARGETS+="${ROOT#"$source/"} "
-                  break
-                fi
-              done
-            done
+          if [ "${{ matrix.path }}" = 'server/chart' ];then
+            (cd ${{ matrix.path }};PYTHONPATH=../.. python3 -B main.py build --roles ${{ matrix.role }} --target Chart --push -p param_registry_targets=github)
           fi
-          echo "Build $TARGETS"
-          if [ -n "$TARGETS" ]; then
-            (cd $source;PYTHONPATH=../.. python3 -B main.py build --roles $TARGETS --target Dockerfile --push -p param_registry_targets=docker,github --parallel)
-          fi
-          echo
-
-      - name: Build server/chart
-        run: |
-
-          PATHS=(
-              server/chart/app/dotnet
-              server/chart/app/go
-              server/chart/app/java
-              server/chart/app/python
-              server/chart/app/web
-          )
-
-          source=server/chart
-          if [[ " ${{ inputs.targets }} " == *" ${source}/all "* ]]; then
-            TARGETS=$(printf '%s\n' "${PATHS[@]}" | python3 -c 'import sys; print(" ".join(t.removeprefix(sys.argv[1]) for t in sys.stdin.read().splitlines()))' "${source}/")
-          else
-            TARGETS=$(python3 -c 'import sys; source=sys.argv[1]; targets=sys.argv[2]; print(" ".join(t.removeprefix(source) for t in targets.split() if t.startswith(source)))' "${source}/" "${{ inputs.targets }}")
-          fi
-
-          if [ "${{ github.event_name }}" = "push" ];then
-            DIFFS=$(git diff --diff-filter=d --name-only HEAD~)
-  
-            for ROOT in "${PATHS[@]}"; do
-              for CHANGE in $DIFFS; do
-                if [[ "$CHANGE" == "$ROOT"* ]]; then
-                  TARGETS+="${ROOT#"$source/"} "
-                  break
-                fi
-              done
-            done
-          fi
-          echo "Build $TARGETS"
-          if [ -n "$TARGETS" ]; then
-            (cd $source;PYTHONPATH=../.. python3 -B main.py build --roles $TARGETS --target Chart --push -p param_registry_targets=github --parallel)
-          fi
-          echo

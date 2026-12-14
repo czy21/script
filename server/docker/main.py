@@ -92,6 +92,7 @@ class DockerRole(server.AbstractRole):
         return _cmds
 
     def build(self) -> list[str]:
+        docker_builder = self.context.role_env.get('param_docker_builder')
         _cmds = []
         registry_source_url = self.context.role_env.get('param_registry')
         registry_source_dir = self.context.role_env.get('param_registry_dir')
@@ -100,14 +101,16 @@ class DockerRole(server.AbstractRole):
 
         if role_versions:
             for role_version in role_versions:
+                role_version['platform'] = role_version.get('platform') or self.context.role_env.get('param_role_platform')
                 role_version['Dockerfile'] = self.context.role_out_path / 'Dockerfile'
                 role_version['build_args'] = f"--build-arg BASE_IMAGE={role_version.get('from')}"
         else:
             role_versions = [
                 {
+                    'platform': self.context.role_env.get('param_role_platform'),
                     'Dockerfile': t,
                     'name': "-".join(filter(lambda d: d != "", [self.context.role_name, t.name.replace("Dockerfile", "").lower()])),
-                    'tags': [self.context.role_env.get("param_role_version", "latest")]
+                    'tags': [self.context.role_env.get("param_role_version", "latest")],
                 }
                 for t in sorted(self.context.role_out_path.glob("Dockerfile*"), reverse=True)
             ]
@@ -132,8 +135,15 @@ class DockerRole(server.AbstractRole):
                     registry_target_tags.append(self.get_image_tag(target_url, target_username, image_name, image_tags[0]))
                     registry_target_tags.extend([self.get_image_tag(target_url, target_username, image_name, t) for t in image_tags[1:]])
 
+                docker_build = 'docker build'
+                if docker_builder:
+                    docker_build = f'docker buildx build --builder {docker_builder} --load'
+                    image_platform = version.get('platform')
+                    if image_platform:
+                        docker_build = f'{docker_build} --platform {image_platform}'
+
                 _cmds.append(
-                    f"docker build --progress=plain {build_args} "
+                    f"{docker_build} --progress=plain {build_args} "
                     f"--label org.opencontainers.image.source={self.context.role_env.get('param_registry_git_repo')}/{self.context.role_name}/docker "
                     f"--label org.opencontainers.image.licenses=MIT "
                     f"--tag {registry_source_tag} "
