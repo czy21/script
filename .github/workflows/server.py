@@ -5,7 +5,7 @@ import json
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--source", nargs="+", required=True)
-parser.add_argument("--target", nargs="+", required=True)
+parser.add_argument("--target", nargs="*", default=None)
 
 args = parser.parse_args()
 

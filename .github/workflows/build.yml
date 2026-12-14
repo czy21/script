@@ -104,7 +104,7 @@ jobs:
       - name: Build ${{ matrix.path }}/${{ matrix.role }}
         run: |
           if [ "${{ matrix.path }}" = 'server/docker' ];then
-            (cd ${{ matrix.path }};PYTHONPATH=../.. python3 -B main.py build --roles ${{ matrix.role }} --target Dockerfile --push -p param_registry_targets=docker,github param_docker_builder=multi)
+            (cd ${{ matrix.path }};PYTHONPATH=../.. python3 -B main.py build --roles ${{ matrix.role }} --target Dockerfile --push -p param_registry_targets=docker param_docker_builder=multi)
           fi
           if [ "${{ matrix.path }}" = 'server/chart' ];then
             (cd ${{ matrix.path }};PYTHONPATH=../.. python3 -B main.py build --roles ${{ matrix.role }} --target Chart --push -p param_registry_targets=github)
