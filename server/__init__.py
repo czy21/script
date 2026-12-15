@@ -126,8 +126,8 @@ def select_roles(root_path: pathlib.Path, deep: int, args: argparse.Namespace, e
     return roles
 
 
-def execute(cmd, is_return: bool = False, dry_run=False):
-    return basic_util.execute(cmd, is_input=False, is_return=is_return, dry_run=dry_run)
+def execute(cmd, is_return: bool = False, print_method: str = 'logger', dry_run: bool = False):
+    return basic_util.execute(cmd, is_input=False, is_return=is_return, print_method=print_method, dry_run=dry_run)
 
 
 class ArgParseHelpFormatter(argparse.MetavarTypeHelpFormatter):
@@ -204,8 +204,6 @@ class AbstractRole(metaclass=ABCMeta):
         images = []
         if not images_file.exists():
             return images
-        proxy = self.context.role_env.get('param_proxy', False)
-        mirror_host = self.context.role_env.get('param_mirror_host')
 
         def get_repository_cache(token_url, namespace, name):
             url = f"{token_url}/token?service=registry.docker.io&scope=repository:{namespace}/{name}:pull"
@@ -214,7 +212,6 @@ class AbstractRole(metaclass=ABCMeta):
                 token = requests.get(url).json().get("token")
                 token_cache[url] = token
             return token
-
         for l in file_util.read_text(images_file).splitlines():
             l = l.split("@", 1)[0].rstrip(":")
             parts = l.split("/")
@@ -233,30 +230,27 @@ class AbstractRole(metaclass=ABCMeta):
                 api_url = "https://registry-1.docker.io"
                 web_url = "https://hub.docker.com/r"
                 token_url = "https://auth.docker.io"
-                proxy_url = f"https://{mirror_host}/docker-proxy"
 
             elif registry == "mcr.microsoft.com":
                 api_url = f"https://{registry}"
                 web_url = api_url
                 token_url = None
-                proxy_url = f"https://{mirror_host}/docker-proxy-mcr"
             else:
                 api_url = f"https://{registry}"
                 web_url = api_url
                 token_url = f"https://{registry}"
-                proxy_url = f"https://{mirror_host}/docker-proxy-{registry.replace('.io', '')}"
-
             try:
                 image = {'name': f'{registry}/{namespace}/{name}', 'version': version, 'repository': f"{web_url}/{namespace}/{name}"}
+                if any(x['name'] == image['name'] and x['version'] == image['version'] for x in images): continue
                 if self.context.args.check:
                     if registry not in self.context.role_env.get('param_registry_checks', []):
                         logger.debug(f"{image.get('name')}: ignore check")
                         continue
-                    repository_token = get_repository_cache(token_url, namespace, name) if token_url and not proxy else None
+                    repository_token = get_repository_cache(token_url, namespace, name) if token_url else None
                     repository_headers = {}
                     if repository_token:
                         repository_headers["Authorization"] = f"Bearer {repository_token}"
-                    image_tags = requests.get(f"{proxy_url if proxy else api_url}/v2/{namespace}/{name}/tags/list?n=10000", headers=repository_headers).json()
+                    image_tags = requests.get(f"{api_url}/v2/{namespace}/{name}/tags/list?n=10000", headers=repository_headers).json()
                     image_tags = sorted((x for x in image_tags.get("tags", []) if basic_util.get_version_number(x)), key=basic_util.get_version_number, reverse=True)
                     image['latest'] = max((x for x in image_tags if (v := basic_util.get_version_number(x)) and v[0] == version_major), key=basic_util.get_version_number, default=None) or version
                 images.append(image)

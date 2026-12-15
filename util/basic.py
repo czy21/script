@@ -56,6 +56,7 @@ def execute(
         encoding="utf-8",
         is_input=True,
         is_return=True,
+        print_method=None,
         shell=os.name == 'nt',
         dry_run=False
 ):
@@ -81,14 +82,20 @@ def execute(
                 proc.wait()
                 return ret
         else:
-            with subprocess.Popen(
-                ["sh", "-c", "PATH=$PATH:/usr/local/bin;{0}".format(cmd)],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                encoding=encoding,
-                shell=shell,
-                bufsize=1,
-            ) as proc:
-                for line in proc.stdout:
-                    logging.info(line.rstrip())
-                proc.wait()
+            if print_method is None:
+                subprocess.Popen(["sh", "-c", "PATH=$PATH:/usr/local/bin;{0}".format(cmd)], shell=shell).wait()
+            else:
+                with subprocess.Popen(
+                    ["sh", "-c", "PATH=$PATH:/usr/local/bin;{0}".format(cmd)],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    encoding=encoding,
+                    shell=shell,
+                    bufsize=1,
+                ) as proc:
+                    for line in proc.stdout:
+                        if print_method == 'print':
+                            print(line, end="", flush=True)
+                        if print_method == 'logger':
+                            logger.info(line.rstrip())
+                    proc.wait()

@@ -139,6 +139,7 @@ class ChartRole(server.AbstractRole):
 
         for l in file_util.read_text(charts_file).splitlines():
             repository, name, version = l.split(' ')
+            if not repository.startswith('https://'): continue
             version_major_match = re.match(r'v?(\d+)', version)
             version_major = int(version_major_match.group(1)) if version_major_match else None
 

@@ -44,7 +44,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24.20.0
-      - run: |
+      - name: Build
+        run: |
           find build/container/ -mindepth 1 -maxdepth 1 ! -name '.git' ! -name 'LICENSE' ! -name 'README.md' -exec rm -rf -- {} +
           npm install pnpm -g
           python3 -m venv $HOME/.python3
@@ -60,7 +61,6 @@ jobs:
           git add .
           git commit --amend --no-edit --reset-author
           git push --force
-
       - name: Install dependencies
         run: pnpm install
       - name: Build with VitePress

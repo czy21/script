@@ -3,8 +3,19 @@ name: Build
 on:
   push:
     paths:
-      - server/docker/**
-      - server/chart/**
+      - server/docker/app/nginx-spa/**
+      - server/docker/ops/jenkins/**
+      - server/docker/ops/jenkins-ssh-agent/**
+      - server/docker/ops/jenkins-inbound-agent/**
+      - server/docker/sdk/dotnet/**
+      - server/docker/sdk/jdk/**
+      - server/docker/sdk/nodejs/**
+      - server/docker/sdk/python/**
+      - server/chart/app/dotnet/**
+      - server/chart/app/go/**
+      - server/chart/app/java/**
+      - server/chart/app/python/**
+      - server/chart/app/web/**
   workflow_dispatch:
     inputs:
       target:
@@ -61,6 +72,7 @@ jobs:
           python3 -B .github/workflows/server.py --source ${server[@]} --target $TARGETS | while read v;do echo "$v" >> "$GITHUB_OUTPUT"; done
 
   build:
+    if: ${{ needs.setup.outputs.targets != '' && needs.setup.outputs.targets != '[]' }}
     runs-on: ubuntu-latest
     needs: setup
     strategy:
