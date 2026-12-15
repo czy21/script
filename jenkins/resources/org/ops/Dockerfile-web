@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=registry.czy21.com/library/nginx-spa
+ARG BASE_IMAGE=registry.czy21.com/library/nginx-spa:1.30.9
 
 FROM $BASE_IMAGE
 

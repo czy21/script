@@ -181,7 +181,7 @@ class DockerRole(server.AbstractRole):
                 "param_role_build": [
                     {
                         "name": t.name,
-                        "command": "docker build --tag {0} --file {1} . --pull".format(self.get_image_tag(registry_source_url, registry_source_dir, "-".join(filter(lambda d: d != "", [self.context.role_name, t.name.replace("Dockerfile", "").lower()]))), t.name),
+                        "command": "",
                         "rawUrl": registry_git_repo_raw_format.format(self.context.role_name, t.name)
                     } for t in sorted(self.context.role_out_path.glob("Dockerfile*"), reverse=True)
                 ],

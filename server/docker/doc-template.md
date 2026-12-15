@@ -11,15 +11,19 @@
 ## Build
 {%- for t in param_role_build %}
 - [{{ t["name"] }}]({{ t['rawUrl'] }})
+{% if t["command"] %}
 ```bash
 {{ t["command"] }}
 ```
+{% endif %}
 {%- endfor %}
 {%- endif %}
 {%- if param_role_install %}
 ## Install
 - [{{ param_role_install['name'] }}]({{ param_role_install['rawUrl'] }})
+{% if param_role_install["command"] %}
 ```bash
 {{ param_role_install['command'] }}
 ```
+{% endif %}
 {%- endif %}
