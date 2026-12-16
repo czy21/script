@@ -1,0 +1,13 @@
+replicaCount: 1
+
+image:
+  repository: "{{ param_registry }}/{{ param_registry_dir }}/jenkins-ssh-agent"
+  tag: 9.10.0-jdk25
+  pullPolicy: Always
+
+agent:
+  publicKey: "{{ param_user_ssh_public_key }}"
+dind:
+  tag: {{ param_docker_version }}
+  registry: 
+    mirror: https://{{ param_registry_proxy }}

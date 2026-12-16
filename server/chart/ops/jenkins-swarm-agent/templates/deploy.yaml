@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}
+  serviceName: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}
+    spec:
+      containers:
+        - name: agent
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          volumeMounts:
+            - name: data
+              mountPath: /home/jenkins
+              subPath: workspace
+            - name: dind-sock
+              mountPath: /var/run
+            - name: data
+              mountPath: /var/lib/docker
+              subPath: dind-data
+
+        - name: dind
+          image: docker:{{ .Values.dind.tag }}
+          imagePullPolicy: IfNotPresent
+          args:
+            - dockerd
+            - --host=unix:///var/run/docker.sock
+            - --group=$(DOCKER_GROUP_GID)
+          {{- if .Values.dind.registry.mirror }}
+            - --registry-mirror={{ .Values.dind.registry.mirror | quote }}
+          {{- end }}
+          env:
+            - name: DOCKER_GROUP_GID
+              value: "1000"
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: data
+              mountPath: /home/jenkins
+              subPath: workspace
+            - name: dind-sock
+              mountPath: /var/run
+            - name: data
+              mountPath: /var/lib/docker
+              subPath: dind-data
+      volumes:
+        - name: dind-sock
+          emptyDir: {}
+
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 256Gi

@@ -9,13 +9,14 @@ services:
     ports:
       - "5022:22"
     volumes:
-      - jenkins-ssh-agent-data:/home/jenkins/
-      - jenkins-ssh-agent-empty:/home/jenkins/agent
-      - jenkins-ssh-agent-empty:/home/jenkins/.jenkins
+      - jenkins-ssh-agent-data:/home/jenkins
       - /run/:/run/
       - /var/run/:/var/run/
       - /tmp/:/tmp/
       - {{ param_docker_data }}/docker/conf/certs/:/docker-certs/client:ro
+    tmpfs:
+      - /home/jenkins/agent
+      - /home/jenkins/.jenkins
     environment:
       JENKINS_AGENT_SSH_PUBKEY: "{{ param_user_ssh_public_key }}"
       DOCKER_HOST: tcp://docker:2376
@@ -26,5 +27,3 @@ services:
 volumes:
   jenkins-ssh-agent-data:
     name: jenkins-ssh-agent-data
-  jenkins-ssh-agent-empty:
-    name: jenkins-ssh-agent-empty
