@@ -34,12 +34,8 @@ def build(Map inputs) {
 
     def docker_base_image_arg = ""
 
-    if (!"empty".equals(inputs.param_docker_base_image)) {
-        if (StringUtils.isNotEmpty(inputs.param_docker_base_image)) {
-            docker_base_image_arg = "--build-arg BASE_IMAGE=${inputs.param_docker_base_image}"
-        } else {
-            docker_base_image_arg = "--build-arg BASE_IMAGE=${inputs.param_registry}/${inputs.param_registry_dir}/${inputs.get('param_tool_' + inputs.param_code_type + '_version')}"
-        }
+    if (StringUtils.isNotEmpty(inputs.param_docker_base_image)) {
+        docker_base_image_arg = "--build-arg BASE_IMAGE=${inputs.param_docker_base_image}"
     }
 
     sh """

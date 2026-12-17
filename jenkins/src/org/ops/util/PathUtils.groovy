@@ -14,4 +14,10 @@ static def basename(String p) {
     return Path.of(p).getFileName().toString()
 }
 
+static def ofUrl(String first, String... more) {
+    return [first, *more].findAll { StringUtils.isNotEmpty(it) }
+            .collect { it.replaceAll('^/+|/+$', '') }
+            .join('/')
+}
+
 return this
