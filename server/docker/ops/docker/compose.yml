@@ -1,5 +1,3 @@
-
-
 services:
   docker:
     image: "docker:{{ param_docker_version }}"
@@ -7,12 +5,15 @@ services:
     hostname: docker
     privileged: true
     volumes:
-      - {{ param_docker_data }}/{{ param_role_name }}/conf/daemon.json:/etc/docker/daemon.json
-      - {{ param_docker_data }}/{{ param_role_name }}/conf/certs/:/certs/client
       - {{ param_docker_data }}/{{ param_role_name }}/data/:/var/lib/docker
-    environment:
-      DOCKER_TLS_CERTDIR: /certs
+      - docker-cert:/certs/client
+    command:
+      - --registry-mirror=https://{{ param_registry_proxy }}
     tmpfs:
       - /run
       - /var/run
     restart: always
+
+volumes:
+  docker-cert:
+    name: docker-cert
