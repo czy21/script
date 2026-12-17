@@ -62,7 +62,7 @@ jobs:
   
             for ROOT in "${server[@]}"; do
               for CHANGE in $DIFFS; do
-                if [[ "$CHANGE" == "$ROOT"* ]]; then
+                if [[ "$CHANGE" == "${ROOT}"/* ]]; then
                   TARGETS+="${ROOT} "
                   break
                 fi

@@ -19,8 +19,6 @@ def call(Map inputs) {
                       - name: jnlp
                         image: "czy21/jenkins-inbound-agent:3398.v6017b_7079644-1-jdk25"
                         imagePullPolicy: Always
-                        securityContext:
-                          runAsUser: 0
                     """
             }
         }
