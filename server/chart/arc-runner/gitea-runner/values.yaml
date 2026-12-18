@@ -8,7 +8,7 @@ actions:
     serviceAccountName: {{ param_role_name }}
     replicas: 1
     dind:
-      tag: {{ param_docker_version }}
+      tag: {{ param_docker_version }}-dind
     runner:
       registry: "docker.io"
       repository: gitea/runner

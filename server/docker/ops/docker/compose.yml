@@ -1,6 +1,6 @@
 services:
   docker:
-    image: "docker:{{ param_docker_version }}"
+    image: "docker:{{ param_docker_version }}-dind"
     container_name: docker
     hostname: docker
     privileged: true

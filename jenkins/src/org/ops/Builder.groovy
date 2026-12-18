@@ -14,15 +14,13 @@ def exec(Map inputs) {
                 env.MAVEN_HOME = tool inputs.param_tool_maven_version
                 env.PATH = "${PATH}:${MAVEN_HOME}/bin"
 
-                def configId = inputs.param_maven_config_env ? "${inputs.param_maven_config_env}-mvn.config" : 'mvn.config'
-                configFiles.add(configFile(fileId: configId, variable: 'CONFIG_FILE_MAVEN'))
+                configFiles.add(configFile(fileId: 'mvn.config', variable: 'CONFIG_FILE_MAVEN'))
             },
             gradle: {
                 env.GRADLE_HOME = tool inputs.param_tool_gradle_version
                 env.PATH = "${PATH}:${GRADLE_HOME}/bin"
 
-                def configId = inputs.param_gradle_config_env ? "${inputs.param_gradle_config_env}-gradle.config" : 'gradle.config'
-                configFiles.add(configFile(fileId: configId, variable: 'CONFIG_FILE_GRADLE'))
+                configFiles.add(configFile(fileId: 'gradle.config', variable: 'CONFIG_FILE_GRADLE'))
             },
             golang: {
                 env.GO_HOME = tool inputs.param_tool_golang_version
@@ -40,8 +38,7 @@ def exec(Map inputs) {
                 env.DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = 1
                 env.PATH = "${PATH}:${DOTNET_HOME}"
 
-                def configId = inputs.param_nuget_config_env ? "${inputs.param_nuget_config_env}-nuget.config" : 'nuget.config'
-                configFiles.add(configFile(fileId: configId, variable: 'CONFIG_FILE_NUGET'))
+                configFiles.add(configFile(fileId: 'nuget.config', variable: 'CONFIG_FILE_NUGET'))
             },
             sonarqube: {
                 env.SONARQUBE_HOME = tool inputs.param_tool_sonarqube_version
@@ -79,11 +76,7 @@ def exec(Map inputs) {
                 }
             },
             tool: {
-                return [
-                    'java', 
-                    "mvn" == inputs.param_java_build_tool || fileExists("${inputs.param_project_root}/pom.xml") ? 'maven' : 'gradle',
-                    'nodejs'
-                ]
+                return ['java', 'maven', 'gradle', 'nodejs']
             }
         ],
         [

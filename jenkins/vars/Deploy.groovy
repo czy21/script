@@ -11,15 +11,15 @@ def call(Map inputs) {
             kubernetes {
                 cloud inputs.param_env_name
                 yaml """
-                  apiVersion: v1
-                  kind: Pod
-                  spec:
-                    serviceAccountName: jenkins-agent
-                    containers:
-                      - name: jnlp
-                        image: "czy21/jenkins-inbound-agent:3398.v6017b_7079644-1-jdk25"
-                        imagePullPolicy: Always
-                    """
+                apiVersion: v1
+                kind: Pod
+                spec:
+                  serviceAccountName: jenkins-agent
+                  containers:
+                    - name: jnlp
+                      image: "czy21/jenkins-inbound-agent:3398.v6017b_7079644-1-jdk25"
+                      imagePullPolicy: Always
+                """
             }
         }
         stages {

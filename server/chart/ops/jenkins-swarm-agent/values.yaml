@@ -8,6 +8,6 @@ image:
 agent:
   publicKey: "{{ param_user_ssh_public_key }}"
 dind:
-  tag: {{ param_docker_version }}
+  tag: {{ param_docker_version }}-dind
   registry: 
     mirror: https://{{ param_registry_proxy }}

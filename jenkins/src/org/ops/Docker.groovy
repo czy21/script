@@ -6,26 +6,24 @@ import org.ops.util.StringUtils
 
 def ssh_config(Map inputs, String target) {
     return """
-    mkdir -p .jenkins/docker
-    printf 'Host docker-remote\n\tHostName ${inputs.get('param_docker_' + target + '_host')}\n\tUser ${inputs.get('param_docker_' + target + '_user')}\n\tIdentityFile ${inputs.param_ssh_file}\n\tIdentitiesOnly yes\n\tStrictHostKeyChecking no\n\tUserKnownHostsFile /dev/null' > .jenkins/docker/ssh_config_${target}
-    printf '#!/bin/bash\nexec /usr/bin/ssh -F $WORKSPACE/.jenkins/docker/ssh_config_${target} "\$@"' > .jenkins/docker/ssh
-    chmod +x .jenkins/docker/ssh
+    mkdir -p $WORKSPACE_TMP/.docker
+    printf 'Host docker-remote\n\tHostName ${inputs.get('param_docker_' + target + '_host')}\n\tUser ${inputs.get('param_docker_' + target + '_user')}\n\tIdentityFile ${inputs.param_ssh_file}\n\tIdentitiesOnly yes\n\tStrictHostKeyChecking no\n\tUserKnownHostsFile /dev/null' > $WORKSPACE_TMP/.docker/ssh_config_${target}
+    printf '#!/bin/bash\nexec /usr/bin/ssh -F $WORKSPACE/.docker/ssh_config_${target} "\$@"' > $WORKSPACE_TMP/.docker/ssh
+    chmod +x $WORKSPACE_TMP/.docker/ssh
 
-    export PATH="$WORKSPACE/.jenkins/docker:$PATH"
+    export PATH="$WORKSPACE_TMP/.docker:$PATH"
     export DOCKER_HOST=ssh://docker-remote
     docker info
     """
 }
 
 def build(Map inputs) {
-
-    def dockerConfigId = inputs.param_docker_config_env ? "${inputs.param_gradle_config_env}-docker.config" : 'docker.config'
-    configFileProvider([configFile(fileId: dockerConfigId, targetLocation: '.jenkins/docker/config.json')]) {}
-    env.DOCKER_CONFIG = PathUtils.ofPath(env.WORKSPACE, ".jenkins/docker/")
+    configFileProvider([configFile(fileId: 'docker.config', targetLocation: "${WORKSPACE_TMP}/.docker/config.json")]) {}
+    env.DOCKER_CONFIG = "${WORKSPACE_TMP}/.docker"
 
     def docker_file = inputs.param_docker_file
     if (!fileExists(docker_file)) {
-        docker_file = ".jenkins/Dockerfile-${inputs.param_code_type}"
+        docker_file = "${WORKSPACE_TMP}/.docker/Dockerfile-${inputs.param_code_type}"
         def content = libraryResource "org/ops/Dockerfile-${inputs.param_code_type}"
         writeFile file: docker_file, text: content, encoding: 'utf-8'
     }
@@ -43,8 +41,8 @@ def build(Map inputs) {
     docker build --pull --tag ${docker_image_tag} ${docker_base_image_arg ?: ''} ${inputs.param_docker_build_args ?: ''} --file ${docker_file} ${inputs.param_docker_context}
     docker push ${docker_image_tag}
     docker rmi ${docker_image_tag}
+    rm -rf ${WORKSPACE_TMP}/.docker
     """
-    
 }
 
 def deploy(Map inputs) {
@@ -65,6 +63,7 @@ def deploy(Map inputs) {
         sh """
         ${ssh_config(inputs, 'deploy')}
         docker compose --project-name ${inputs.param_release_name} --file ${compose_file} --env-file ${WORKSPACE}/.jenkins/inputs.yaml up --detach --remove-orphans
+        rm -rf ${WORKSPACE_TMP}/.docker
         """
     }
 }
