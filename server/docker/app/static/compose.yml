@@ -1,0 +1,19 @@
+x-traefik-label: &traefik-label
+  traefik.enable: true
+  traefik.http.services.{{ param_role_name }}.loadbalancer.server.port: 8080
+
+services:
+
+  {{ param_role_name }}:
+    image: {{ param_proxy and param_registry_proxy or 'ghcr.io' }}/static-web-server/static-web-server:3.0.0-beta.6
+    container_name: {{ param_role_name }}
+    labels:
+      <<: *traefik-label
+    volumes:
+      - {{ param_public_path }}/:/public
+    environment:
+      SERVER_ROOT: /public
+      SERVER_LOG_LEVEL: debug
+      SERVER_DIRECTORY_LISTING: true
+      SERVER_DIRECTORY_LISTING_ORDER: 0
+    restart: always
