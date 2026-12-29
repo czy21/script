@@ -31,7 +31,8 @@ def call(Map inputs) {
 
                         ValidateUtils.validateRequiredParams(inputs, ["param_git_repository_url"])
 
-                        inputs.param_git_branch = StringUtils.defaultIfEmpty(inputs.param_git_branch, params.param_git_branch)
+                        inputs.param_git_branch = StringUtils.defaultIfEmpty(env.param_git_branch, params.param_git_branch)
+                        inputs.param_git_branch = inputs.param_git_branch.replaceFirst('^refs/(heads|tags)/', '')
 
                         def gitExtensions = []
                         inputs.param_git_sparse_checkout = StringUtils.defaultIfEmpty(inputs.param_git_sparse_checkout, "").trim()
@@ -82,7 +83,7 @@ def call(Map inputs) {
                         inputs.param_docker_compose_file = PathUtils.ofPath(inputs.param_project_root, StringUtils.defaultIfEmpty(inputs.param_docker_compose_file, 'docker-compose.yaml'))
 
                         inputs.param_release_image = StringUtils.defaultIfEmpty(inputs.param_release_image, PathUtils.ofPath(inputs.param_registry, inputs.param_registry_dir, inputs.param_release_name))
-                        inputs.param_release_version = StringUtils.defaultIfEmpty(inputs.param_release_version, params.param_git_branch)
+                        inputs.param_release_version = StringUtils.defaultIfEmpty(inputs.param_release_version, inputs.param_git_branch)
 
                         inputs.param_sonarqube_server = StringUtils.defaultIfEmpty(inputs.param_sonarqube_server, "sonarqube")
                         inputs.param_sonarqube_project_key = StringUtils.defaultIfEmpty(inputs.param_sonarqube_project_key, inputs.param_release_name)

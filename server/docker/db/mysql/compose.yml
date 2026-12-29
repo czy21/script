@@ -15,12 +15,13 @@ services:
     volumes:
       - {{ param_docker_data }}/{{ param_role_name }}/data/:/var/lib/mysql/
       - {{ param_docker_data }}/{{ param_role_name }}/conf/conf.d/:/etc/mysql/conf.d/
-    command: --default-authentication-plugin=caching_sha2_password 
-             --character-set-server=utf8mb4
-             --collation-server=utf8mb4_unicode_ci
-             --max_connections=10000
-             --transaction-isolation=READ-COMMITTED
-             --skip-log-bin
+    command: >-
+      --default-authentication-plugin=caching_sha2_password
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_0900_ai_ci
+      --max_connections=10000
+      --transaction-isolation=READ-COMMITTED
+      --skip-log-bin
     environment:
       TZ: Asia/Shanghai
       MYSQL_ALLOW_EMPTY_PASSWORD: 0
@@ -28,7 +29,7 @@ services:
     restart: always
 
   mysql-exporter-{{ param_db_mysql_port }}:
-    image: prom/mysqld-exporter:v0.19.0
+    image: prom/mysqld-exporter:v0.21.0
     container_name: mysql-exporter-{{ param_db_mysql_port }}
     labels:
       <<: *traefik-exporter-label

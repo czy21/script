@@ -28,6 +28,7 @@ class ChartRole(server.AbstractRole):
 
         self.role_apply_path = context.role_out_path / "apply"
         self.role_chart_file = self.context.role_path / "Chart.yaml"
+        self.role_override_values_file = self.context.role_path / "values.override.yaml"
 
         self.role_node_values_file = self.context.role_node_path.joinpath("values.yaml")
 
@@ -46,6 +47,8 @@ class ChartRole(server.AbstractRole):
             cmd = [
                 f"helm upgrade --install {project_name} {self.context.role_out_path.as_posix()}"
             ]
+            if self.role_override_values_file.exists():
+                cmd.append(f"-f {self.role_override_values_file.as_posix()}")
             if self.role_node_values_file.exists():
                 cmd.append(f"-f {self.role_node_values_file.as_posix()}")
             if not self.context.args.ignore_namespace:

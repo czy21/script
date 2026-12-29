@@ -1,3 +1,8 @@
+## System variable
+```sql
+select version();
+SHOW VARIABLES WHERE Variable_name LIKE 'character_set%' OR Variable_name LIKE 'collation%';
+```
 ## Create User
 ```sql
 drop user if exists 'admin'@'localhost';

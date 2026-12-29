@@ -409,14 +409,6 @@ class Installer:
             if role_env_file and role_env_file.exists():
                 role_env |= yaml_util.load(template_util.Template(file_util.read_text(role_env_file)).render(**role_env))
             role_env |= args.param
-            # process template
-            for t in filter(lambda f: f.is_file() and not any(regex_util.match_rules(["build/", ".tmp/", role_env_file.name], f.as_posix()).values()), r.role_path.rglob("*")):
-                _rules = regex_util.match_rules([*jinja2ignore_rules], t.as_posix())
-                role_output_file = role_out_path.joinpath(t.relative_to(r.role_path))
-                if not any(_rules.values()):
-                    file_util.write_text(role_output_file, template_util.Template(file_util.read_text(t)).render(**role_env), t.stat().st_mode)
-                else:
-                    file_util.copy(t, role_output_file)
             role_context = RoleContext(
                 *r,
                 args=args,
@@ -427,6 +419,14 @@ class Installer:
                 role_out_path=role_out_path,
             )
             role_instance = self.role_impl(context=role_context)
+            # process template
+            for t in filter(lambda f: f.is_file() and not any(regex_util.match_rules(["build/", ".tmp/", role_env_file.name], f.as_posix()).values()), r.role_path.rglob("*")):
+                _rules = regex_util.match_rules([*jinja2ignore_rules], t.as_posix())
+                role_output_file = role_out_path.joinpath(t.relative_to(r.role_path))
+                if not any(_rules.values()):
+                    file_util.write_text(role_output_file, template_util.Template(file_util.read_text(t)).render(**role_env), t.stat().st_mode)
+                else:
+                    file_util.copy(t, role_output_file)
             if role_context.role_node_path.exists():
                 path_util.merge_dir(role_context.role_node_path, role_context.role_out_path, role_instance.get_merge_ignore_pattern())
 

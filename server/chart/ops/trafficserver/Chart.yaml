@@ -1,0 +1,4 @@
+apiVersion: v2
+name: {{ param_role_name }}
+description: Apache Traffic Server cache proxy
+version: 0.1.0

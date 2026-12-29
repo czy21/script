@@ -6,7 +6,7 @@ x-traefik-label: &traefik-label
 services:
 
   gitea:
-    image: gitea/gitea:28.4.0
+    image: gitea/gitea:29.0.0
     container_name: gitea
     labels:
       <<: *traefik-label
@@ -41,8 +41,13 @@ services:
       GITEA__attachment__MAX_SIZE: 1024
       GITEA__attachment__MAX_FILES: 20
       GITEA__service__ENABLE_PASSWORD_SIGNIN_FORM: "false"
-      GITEA__oauth2_client__ENABLE_AUTO_REGISTRATION: "true"
+      GITEA__service__ENABLE_PASSKEY_AUTHENTICATION: "false"
+      GITEA__oauth2_client__ENABLE_AUTO_REGISTRATION: "false"
       GITEA__oauth2_client__ACCOUNT_LINKING: auto
       GITEA__oauth2_client__USERNAME: preferred_username
       GITEA__oauth2_client__OPENID_CONNECT_SCOPES: openid profile email gitea
+      GITEA__egress__MODE: "lax"
+      GITEA__egress__PRERESOLVE: "true"
+      GITEA__egress.allow.internal__CIDRS: "192.168.0.0/16"
+      GITEA__egress.allow.internal__PORTS: "*"
     restart: always

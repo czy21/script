@@ -21,6 +21,8 @@ class DockerRole(server.AbstractRole):
     def __init__(self, context: server.RoleContext) -> None:
         super().__init__(context)
 
+        role_conf_dir = pathlib.Path(self.context.role_env["param_role_path"]) / "conf"
+
         self.container_compose = "podman compose" if self.context.role_env.get("param_container_engine") == 'podman' else f"{self.gen_sudo()} docker compose"
 
         self.root_compose_file = context.root_path.joinpath("compose.yml")
@@ -30,6 +32,7 @@ class DockerRole(server.AbstractRole):
         self.role_deploy_swarm_file = context.role_out_path.joinpath("compose-swarm.yml")
 
         self.role_conf_path = context.role_out_path.joinpath("conf")
+        
         self.role_init_sh = context.role_out_path.joinpath("init.sh")
 
         self.role_node_conf_path = self.context.role_node_path.joinpath("conf")
@@ -41,6 +44,8 @@ class DockerRole(server.AbstractRole):
             raise Exception('role_target_path: {} parents length <= 1'.format(self.role_target_path))
         self.role_target_conf_path = self.role_target_path.joinpath("conf")
         self.role_target_back_path = self.role_target_path.joinpath('back')
+
+        self.context.role_env['param_role_conf_files'] = [t.relative_to(role_conf_dir) for t in role_conf_dir.iterdir()] if role_conf_dir.exists() else []
 
     def gen_sudo(self):
         self.container_sudo = self.context.role_env.get("param_container_sudo", True)

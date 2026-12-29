@@ -30,9 +30,8 @@ def call(Map inputs) {
                 steps {
                     script {
 
-                        ValidateUtils.validateRequiredParams(inputs,["param_git_repository_url"])
-
-                        inputs.param_git_branch = StringUtils.defaultIfEmpty(inputs.param_git_branch, params.param_git_branch)
+                        inputs.param_git_branch = StringUtils.defaultIfEmpty(env.param_git_branch, params.param_git_branch)
+                        inputs.param_git_branch = inputs.param_git_branch.replaceFirst('^refs/(heads|tags)/', '')
 
                         def gitExtensions = []
                         inputs.param_git_sparse_checkout = StringUtils.defaultIfEmpty(inputs.param_git_sparse_checkout, "").trim()

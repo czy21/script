@@ -1,0 +1,67 @@
+{{- if not (has .Values.kind (list "Deployment" "DaemonSet")) }}
+{{- fail "kind must be Deployment or DaemonSet" }}
+{{- end }}
+apiVersion: apps/v1
+kind: {{ .Values.kind }}
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    app: {{ .Release.Name }}
+spec:
+{{ if ne .Values.kind "DaemonSet" }}
+  replicas: {{ .Values.replicaCount }}
+{{ end }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}
+      annotations:
+        checksum/config: {{ tpl (toYaml .Values.config) . | sha256sum | quote }}
+    spec:
+      containers:
+        - name: trafficserver
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            {{- range $file := (keys .Values.config | sortAlpha) }}
+            - name: config
+              mountPath: /opt/etc/trafficserver/{{ $file }}
+              subPath: {{ $file }}
+              readOnly: true
+            {{- end }}
+            - name: data
+              mountPath: /opt/var/trafficserver
+      volumes:
+        - name: config
+          configMap:
+            name: {{ .Release.Name }}-config
+        - name: data
+{{ if .Values.cachePath }}
+          hostPath:
+            path: {{ .Values.cachePath | quote }}
+            type: DirectoryOrCreate
+{{ else }}
+          emptyDir: {}
+{{ end }}

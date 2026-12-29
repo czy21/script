@@ -1,0 +1,24 @@
+
+
+x-traefik-label: &traefik-label
+  traefik.enable: true
+  traefik.http.routers.{{ param_role_name }}.service: {{ param_role_name }}
+  traefik.http.services.{{ param_role_name }}.loadbalancer.server.port: 8080
+
+services:
+
+  trafficserver:
+    image: trafficserver/trafficserver:10.2.1
+    container_name: trafficserver
+    labels:
+      <<: *traefik-label
+    volumes:
+{%- for t in param_role_conf_files %}
+      - {{ param_docker_data }}/{{ param_role_name }}/conf/{{t}}:/opt/etc/trafficserver/{{t}}
+{%- endfor %}
+      - trafficserver-data:/data
+    restart: always
+
+volumes:
+  trafficserver-data:
+    name: trafficserver-data
