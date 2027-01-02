@@ -16,3 +16,12 @@ CREATE USER <username> WITH PASSWORD '<password>';
 alter role <username> superuser;
 drop role <username>;
 ```
+
+## Backup
+```shell
+docker run --rm postgres:15.19-alpine pg_dump --create postgresql://<username>:<password>@<host>:<port>/example | gzip > example.gz
+```
+## Restore
+```shell
+gunzip -c example.gz | docker run --rm -i postgres:15.19-alpine psql "postgresql://<username>:<password>@<host>:<port>/postgres" -v ON_ERROR_STOP=1
+```

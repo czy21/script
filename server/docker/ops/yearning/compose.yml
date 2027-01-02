@@ -7,7 +7,7 @@ x-traefik-label: &traefik-label
 
 services:
   yearning:
-    image: chaiyd/yearning:v3.1.4-amd64
+    image: yeelabs/yearning:v3.1.9
     pull_policy: always
     container_name: yearning
     labels:
